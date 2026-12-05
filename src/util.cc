@@ -987,7 +987,7 @@ double GetLoadAverage() {
     return -0.0f;
   return 1.0 / (1 << SI_LOAD_SHIFT) * si.loads[0];
 }
-#elif defined(__HAIKU__)
+#elif defined(__HAIKU__) || defined(__RUNNER_SUBOS__)
 double GetLoadAverage() {
     return -0.0f;
 }

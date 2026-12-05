@@ -21,6 +21,10 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#elif defined(__RUNNER_SUBOS__)
+#include <condition_variable>
+#include <mutex>
+#include <thread>
 #else
 #include <signal.h>
 #endif
@@ -67,6 +71,10 @@ struct Subprocess {
   OVERLAPPED overlapped_;
   char overlapped_buf_[4 << 10];
   bool is_reading_;
+#elif defined(__RUNNER_SUBOS__)
+  std::thread worker_;
+  ExitStatus exit_status_ = ExitFailure;
+  bool done_ = false;
 #else
   /// The file descriptor that will be used in ppoll/pselect() for this process,
   /// if any. Otherwise -1.
@@ -128,6 +136,13 @@ struct SubprocessSet {
 #ifdef _WIN32
   static BOOL WINAPI NotifyInterrupted(DWORD dwCtrlType);
   static HANDLE ioport_;
+#elif defined(__RUNNER_SUBOS__)
+  void SetJobserverFD(int) {}
+  static bool IsInterrupted() { return false; }
+  static void HandlePendingInterruption() {}
+  std::mutex mu_;
+  std::condition_variable cv_;
+  std::vector<Subprocess*> completed_pending_;
 #else
   static void SetInterruptedFlag(int signum);
   static void SigChldHandler(int signo, siginfo_t* info, void* context);
